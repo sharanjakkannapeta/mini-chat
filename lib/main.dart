@@ -18,22 +18,44 @@ class MiniChatApp extends StatelessWidget {
   }
 }
 
+// Translation dictionary
+const Map<String, String> translations = {
+  'hello': 'హలో',
+  'hi': 'హాయ్',
+  'hii': 'హాయ్',
+  'how are you?': 'మీరు ఎలా ఉన్నారు?',
+  'how are you': 'మీరు ఎలా ఉన్నారు?',
+  'good morning': 'శుభోదయం',
+  'good night': 'శుభరాత్రి',
+  'thank you': 'ధన్యవాదాలు',
+  'i am fine': 'నేను బాగున్నాను',
+  'i am happy': 'నేను సంతోషంగా ఉన్నాను',
+  'yes': 'అవును',
+  'no': 'కాదు',
+  'welcome': 'స్వాగతం',
+  'where are you?': 'మీరు ఎక్కడ ఉన్నారు?',
+  'what are you doing?': 'మీరు ఏమి చేస్తున్నారు?',
+  'i love you': 'నేను నిన్ను ప్రేమిస్తున్నాను',
+  'see you tomorrow': 'రేపు కలుద్దాం',
+};
+
 // Message model
 class Message {
   final String sender;
   final String english;
   final String telugu;
   final DateTime time;
-  bool translated = false;
+  bool translated;
 
   Message({
     required this.sender,
     required this.english,
-    this.telugu = '',
+    required this.telugu,
+    this.translated = false,
   }) : time = DateTime.now();
 }
 
-// Main screen
+// Chat screen
 class ChatScreen extends StatefulWidget {
   const ChatScreen({super.key});
 
@@ -42,45 +64,44 @@ class ChatScreen extends StatefulWidget {
 }
 
 class _ChatScreenState extends State<ChatScreen> {
-  final inputController = TextEditingController();
-  final scrollController = ScrollController();
+  final TextEditingController inputController =
+      TextEditingController();
+
+  final ScrollController scrollController =
+      ScrollController();
 
   final List<Message> messages = [
     Message(
       sender: 'Ravi',
-      english: 'Good morning!',
-      telugu: 'శుభోదయం!',
+      english: 'Hello',
+      telugu: 'హలో',
     ),
     Message(
-      sender: 'Me',
+      sender: 'Ravi',
       english: 'How are you?',
       telugu: 'మీరు ఎలా ఉన్నారు?',
-    ),
-    Message(
-      sender: 'Ravi',
-      english: 'I am fine, thank you.',
-      telugu: 'నేను బాగున్నాను, ధన్యవాదాలు.',
-    ),
-    Message(
-      sender: 'Ravi',
-      english: 'Are you coming to the meeting?',
-      telugu: 'మీరు సమావేశానికి వస్తున్నారా?',
-    ),
-    Message(
-      sender: 'Me',
-      english: 'Yes, I will be there at 10.',
-      telugu: 'అవును, నేను 10 గంటలకు అక్కడ ఉంటాను.',
     ),
   ];
 
   void sendMessage() {
-    final message = inputController.text.trim();
+    final String text = inputController.text.trim();
 
-    if (message.isEmpty) return;
+    if (text.isEmpty) {
+      return;
+    }
+
+    final String key = text.toLowerCase();
+
+    final String translatedText =
+        translations[key] ?? 'Translation not available';
 
     setState(() {
       messages.add(
-        Message(sender: 'Me', english: message),
+        Message(
+          sender: 'Me',
+          english: text,
+          telugu: translatedText,
+        ),
       );
     });
 
@@ -98,8 +119,6 @@ class _ChatScreenState extends State<ChatScreen> {
   }
 
   void translateMessage(int index) {
-    if (messages[index].telugu.isEmpty) return;
-
     setState(() {
       messages[index].translated =
           !messages[index].translated;
@@ -119,6 +138,7 @@ class _ChatScreenState extends State<ChatScreen> {
       appBar: AppBar(
         title: const Text('Mini Chat'),
         centerTitle: true,
+        backgroundColor: Colors.teal,
       ),
       body: SafeArea(
         child: Column(
@@ -131,15 +151,34 @@ class _ChatScreenState extends State<ChatScreen> {
                 itemBuilder: (context, index) {
                   return ChatBubble(
                     message: messages[index],
-                    onTranslate: () =>
-                        translateMessage(index),
+                    onTranslate: () {
+                      translateMessage(index);
+                    },
                   );
                 },
               ),
             ),
-            ChatInput(
-              controller: inputController,
-              onSend: sendMessage,
+            Padding(
+              padding: const EdgeInsets.all(12),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: TextField(
+                      controller: inputController,
+                      decoration: const InputDecoration(
+                        hintText: 'Type a message...',
+                        border: OutlineInputBorder(),
+                      ),
+                      onSubmitted: (_) => sendMessage(),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  ElevatedButton(
+                    onPressed: sendMessage,
+                    child: const Text('Send'),
+                  ),
+                ],
+              ),
             ),
           ],
         ),
@@ -148,7 +187,7 @@ class _ChatScreenState extends State<ChatScreen> {
   }
 }
 
-// Chat bubble widget
+// Chat bubble
 class ChatBubble extends StatelessWidget {
   final Message message;
   final VoidCallback onTranslate;
@@ -161,26 +200,21 @@ class ChatBubble extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isMe = message.sender == 'Me';
-
-    final time =
-        '${message.time.hour.toString().padLeft(2, '0')}:'
-        '${message.time.minute.toString().padLeft(2, '0')}';
+    final bool isMe = message.sender == 'Me';
 
     return Align(
       alignment: isMe
           ? Alignment.centerRight
           : Alignment.centerLeft,
       child: Container(
-        constraints: BoxConstraints(
-          maxWidth:
-              MediaQuery.of(context).size.width * 0.75,
-        ),
-        margin: const EdgeInsets.symmetric(vertical: 5),
+        margin: const EdgeInsets.symmetric(vertical: 6),
         padding: const EdgeInsets.all(12),
+        constraints: BoxConstraints(
+          maxWidth: MediaQuery.of(context).size.width * 0.75,
+        ),
         decoration: BoxDecoration(
           color: isMe
-              ? Colors.teal.shade700
+              ? Colors.teal
               : Colors.grey.shade800,
           borderRadius: BorderRadius.circular(16),
         ),
@@ -191,72 +225,44 @@ class ChatBubble extends StatelessWidget {
               message.sender,
               style: const TextStyle(
                 fontWeight: FontWeight.bold,
+                color: Colors.white,
               ),
             ),
-            const SizedBox(height: 5),
+            const SizedBox(height: 6),
             Text(
               message.translated
                   ? message.telugu
                   : message.english,
-              style: const TextStyle(fontSize: 16),
-            ),
-            const SizedBox(height: 5),
-            Text(
-              time,
               style: const TextStyle(
-                fontSize: 11,
+                fontSize: 18,
+                color: Colors.white,
+              ),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              '${message.time.hour}:${message.time.minute.toString().padLeft(2, '0')}',
+              style: const TextStyle(
+                fontSize: 12,
                 color: Colors.white70,
               ),
             ),
-            if (message.telugu.isNotEmpty)
-              TextButton(
-                onPressed: onTranslate,
-                child: Text(
-                  message.translated
-                      ? 'Show English'
-                      : 'Translate',
+            TextButton.icon(
+              onPressed: onTranslate,
+              icon: const Icon(
+                Icons.translate,
+                color: Colors.white,
+              ),
+              label: Text(
+                message.translated
+                    ? 'Show English'
+                    : 'Translate',
+                style: const TextStyle(
+                  color: Colors.white,
                 ),
               ),
+            ),
           ],
         ),
-      ),
-    );
-  }
-}
-
-// Input widget
-class ChatInput extends StatelessWidget {
-  final TextEditingController controller;
-  final VoidCallback onSend;
-
-  const ChatInput({
-    super.key,
-    required this.controller,
-    required this.onSend,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.all(12),
-      child: Row(
-        children: [
-          Expanded(
-            child: TextField(
-              controller: controller,
-              decoration: const InputDecoration(
-                hintText: 'Type a message...',
-                border: OutlineInputBorder(),
-              ),
-              onSubmitted: (_) => onSend(),
-            ),
-          ),
-          const SizedBox(width: 8),
-          ElevatedButton(
-            onPressed: onSend,
-            child: const Text('Send'),
-          ),
-        ],
       ),
     );
   }
